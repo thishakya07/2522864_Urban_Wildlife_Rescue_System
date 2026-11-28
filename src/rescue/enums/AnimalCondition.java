@@ -1,3 +1,5 @@
+package rescue.enums;
+
 public enum AnimalCondition {
     INJURED,
     TRAPPED,
