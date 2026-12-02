@@ -27,7 +27,7 @@ public enum IncidentStatus {
     public boolean canMoveTo(IncidentStatus next) {
         return nextStatuses().contains(next);
     }
-
+    //True while the incident still needs a team.
     public boolean isPending() {
         return this == REPORTED || this == PENDING_ASSIGNMENT;
     }

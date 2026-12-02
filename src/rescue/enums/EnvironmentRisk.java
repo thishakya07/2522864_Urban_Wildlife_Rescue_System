@@ -1,7 +1,7 @@
 package rescue.enums;
 
 import java.util.Locale;
-
+//Environmental risk of the incident location; adds points to the priority score.
 public enum EnvironmentRisk {
     LOW(0), MEDIUM(8), HIGH(15);
 
