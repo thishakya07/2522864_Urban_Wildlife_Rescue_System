@@ -1,21 +1,23 @@
 package rescue.enums;
 
-import rescue.exceptions.InvalidDataException;
+import rescue.exceptions.InvalidAnimalTypeException;
+import java.util.Locale;
 
 public enum AnimalCategory {
     BIRD,
     REPTILE,
-    MAMMAL;
+    MAMMAL,
+    AMPHIBIAN;
 
-    public static AnimalCategory fromString(String text) throws InvalidDataException {
+    public static AnimalCategory fromString(String text) throws InvalidAnimalTypeException {
         if (text == null || text.trim().isEmpty()) {
-            throw new InvalidDataException("Animal type is missing.");
+            throw new InvalidAnimalTypeException("Animal type is required (bird, reptile, mammal or amphibian).");
         }
         try {
-            return valueOf(text.trim().toUpperCase());
+            return valueOf(text.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new InvalidDataException("Invalid animal type: '" + text
-                    + "'. Use BIRD, REPTILE or MAMMAL.");
+            throw new InvalidAnimalTypeException("Invalid animal type '" + text.trim()
+                    + "'. Valid types: bird, reptile, mammal, amphibian.");
         }
     }
 }
