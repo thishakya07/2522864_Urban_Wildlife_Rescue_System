@@ -6,6 +6,7 @@ public enum Action {
     ASSIGN_TEAM("Assign rescue team"),
     UPDATE_STATUS("Update incident status"),
     REGISTER_TEAM("Register rescue team"),
+    VIEW_TEAMS("View registered teams"),
     GENERATE_REPORT("Generate rescue report"),
     CONCURRENT_PROCESSING("Run concurrent processing demo");
 
