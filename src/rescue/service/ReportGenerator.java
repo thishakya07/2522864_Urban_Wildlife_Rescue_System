@@ -1,0 +1,55 @@
+package rescue.service;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Collection;
+import java.util.List;
+import rescue.enums.IncidentStatus;
+import rescue.model.RescueIncident;
+
+public class ReportGenerator {
+    private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    public String generate(List<RescueIncident> sortedIncidents) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("URBAN WILDLIFE RESCUE REPORT\n");
+        sb.append("____________________________\n\n");
+        sb.append("Generated: ").append(LocalDateTime.now().format(FORMAT)).append("\n");
+        sb.append("\n");
+        section(sb, "Completed Incidents", sortedIncidents, IncidentStatus.COMPLETED);
+        section(sb, "In Progress / Assigned Incidents", sortedIncidents, IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS);
+        section(sb, "Pending Incidents (awaiting a team)", sortedIncidents, IncidentStatus.REPORTED, IncidentStatus.PENDING_ASSIGNMENT);
+        long completed = count(sortedIncidents, IncidentStatus.COMPLETED);
+        long pending = count(sortedIncidents, IncidentStatus.REPORTED, IncidentStatus.PENDING_ASSIGNMENT);
+        sb.append("Summary\n");
+        sb.append("  Total incidents : ").append(sortedIncidents.size()).append("\n");
+        sb.append("  Completed       : ").append(completed).append("\n");
+        sb.append("  Pending         : ").append(pending).append("\n");
+        sb.append("  Active          : ").append(sortedIncidents.size() - completed - pending).append("\n");
+        return sb.toString();
+    }
+
+    private void section(StringBuilder sb, String title, Collection<RescueIncident> all, IncidentStatus... statuses) {
+        sb.append(title).append("\n");
+        boolean any = false;
+        for (RescueIncident i : all) {
+            if (matches(i, statuses)) {
+                any = true;
+                sb.append("  ").append(i).append(i.getAssignedTeamId() == null ? "" : "  [team " + i.getAssignedTeamId() + "]").append("\n");
+            }
+        }
+        if (!any) sb.append("  (none)\n");
+        sb.append("\n");
+    }
+
+    private long count(Collection<RescueIncident> all, IncidentStatus... statuses) {
+        long n = 0;
+        for (RescueIncident i : all) if (matches(i, statuses)) n++;
+        return n;
+    }
+
+    private boolean matches(RescueIncident i, IncidentStatus[] statuses) {
+        for (IncidentStatus s : statuses) if (i.getStatus() == s) return true;
+        return false;
+    }
+}
