@@ -6,7 +6,7 @@ import rescue.exceptions.InvalidTeamException;
 import rescue.model.RescueTeam;
 
 public final class TeamValidator {
-    private static final Pattern ID = Pattern.compile("^[A-Za-z0-9_-]{1,20}$");
+    private static final Pattern ID = Pattern.compile("^T\\d{3}$");
     private static final Pattern LETTERS_AND_SPACES = Pattern.compile("^\\p{L}[\\p{L} ]*$");
     private static final Pattern SKILL = Pattern.compile("^\\p{L}[\\p{L} -]*$");
     public static final int MAX_WORKLOAD = 20;
@@ -17,7 +17,7 @@ public final class TeamValidator {
         if (id == null || id.trim().isEmpty()) throw new InvalidTeamException("Team ID is required.");
         String t = id.trim();
         if (!ID.matcher(t).matches()) {
-            throw new InvalidTeamException("Invalid team ID '" + t + "' (use letters, digits, '-' or '_' only, max 20 characters).");
+            throw new InvalidTeamException("Invalid team ID '" + t + "'. Team IDs have the format Txxx, e.g. T001.");
         }
         return t;
     }
