@@ -13,15 +13,14 @@ public class ReportGenerator {
     public String generate(List<RescueIncident> sortedIncidents) {
         StringBuilder sb = new StringBuilder();
         sb.append("URBAN WILDLIFE RESCUE REPORT\n");
-        sb.append("____________________________\n\n");
         sb.append("Generated: ").append(LocalDateTime.now().format(FORMAT)).append("\n");
-        sb.append("\n");
-        section(sb, "Completed Incidents", sortedIncidents, IncidentStatus.COMPLETED);
-        section(sb, "In Progress / Assigned Incidents", sortedIncidents, IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS);
-        section(sb, "Pending Incidents (awaiting a team)", sortedIncidents, IncidentStatus.REPORTED, IncidentStatus.PENDING_ASSIGNMENT);
+        sb.append("============================================================\n\n");
+        section(sb, "COMPLETED INCIDENTS", sortedIncidents, IncidentStatus.COMPLETED);
+        section(sb, "IN PROGRESS / ASSIGNED INCIDENTS", sortedIncidents, IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS);
+        section(sb, "PENDING INCIDENTS (awaiting a team)", sortedIncidents, IncidentStatus.REPORTED, IncidentStatus.PENDING_ASSIGNMENT);
         long completed = count(sortedIncidents, IncidentStatus.COMPLETED);
         long pending = count(sortedIncidents, IncidentStatus.REPORTED, IncidentStatus.PENDING_ASSIGNMENT);
-        sb.append("Summary\n");
+        sb.append("SUMMARY\n");
         sb.append("  Total incidents : ").append(sortedIncidents.size()).append("\n");
         sb.append("  Completed       : ").append(completed).append("\n");
         sb.append("  Pending         : ").append(pending).append("\n");
@@ -29,14 +28,22 @@ public class ReportGenerator {
         return sb.toString();
     }
 
+    private static final String ROW = "  %-9s %-9s %-5s %-19s %-14s %-6s %s%n";
+
     private void section(StringBuilder sb, String title, Collection<RescueIncident> all, IncidentStatus... statuses) {
         sb.append(title).append("\n");
         boolean any = false;
         for (RescueIncident i : all) {
-            if (matches(i, statuses)) {
+            if (!matches(i, statuses)) continue;
+            if (!any) {
                 any = true;
-                sb.append("  ").append(i).append(i.getAssignedTeamId() == null ? "" : "  [team " + i.getAssignedTeamId() + "]").append("\n");
+                sb.append(String.format(ROW, "ID", "PRIORITY", "SCORE", "STATUS", "ANIMALS", "TEAM", "LOCATION"));
+                sb.append("  ").append("-".repeat(86)).append("\n");
             }
+            sb.append(String.format(ROW, i.getIncidentId(),
+                    i.getPriority() == null ? "-" : i.getPriority().name(),
+                    i.getPriorityScore(), i.getStatus(), i.getAnimal(),
+                    i.getAssignedTeamId() == null ? "-" : i.getAssignedTeamId(), i.getLocation()));
         }
         if (!any) sb.append("  (none)\n");
         sb.append("\n");
