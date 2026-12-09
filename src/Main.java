@@ -1,13 +1,43 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-void main() {
-    //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-    // to see how IntelliJ IDEA suggests fixing it.
-    IO.println(String.format("Hello and welcome!"));
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Scanner;
+import rescue.exceptions.WildlifeRescueException;
+import rescue.io.FileManager;
+import rescue.service.CoordinatorRegistry;
+import rescue.service.IncidentManager;
+import rescue.ui.ConsoleUI;
+import rescue.util.AppLogger;
 
-    for (int i = 1; i <= 5; i++) {
-        //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-        // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-        IO.println("i = " + i);
+public class Main {
+    public static void main(String[] args) {
+        Path dataDir = Paths.get(args.length > 0 ? args[0] : "data");
+        Path teamsFile = dataDir.resolve("teams.csv");
+        Path incidentsFile = dataDir.resolve("incidents.csv");
+        Path coordinatorsFile = dataDir.resolve("coordinators.csv");
+        Path reportFile = Paths.get("reports", "rescue_report.txt");
+
+        IncidentManager manager = new IncidentManager();
+        FileManager files = new FileManager();
+        AppLogger.get(Main.class).info("Application started, data folder: " + dataDir.toAbsolutePath());
+        try {
+            List<String> notes = manager.loadData(files, teamsFile, incidentsFile);
+            System.out.println("Data loaded from " + dataDir.toAbsolutePath());
+            if (!notes.isEmpty()) {
+                System.out.println("Some data could not be loaded:");
+                for (String n : notes) System.out.println("  - " + n);
+            }
+        } catch (WildlifeRescueException e) {
+            System.out.println("Could not load data: " + e.getMessage());
+            System.out.println("Starting with empty data; new data will be saved to " + dataDir.toAbsolutePath());
+        }
+        CoordinatorRegistry coordinators = new CoordinatorRegistry();
+        try {
+            for (String note : coordinators.load(files, coordinatorsFile)) System.out.println("  - " + note);
+        } catch (WildlifeRescueException e) {
+            System.out.println("Could not load coordinators: " + e.getMessage());
+        }
+        new ConsoleUI(new Scanner(System.in), System.out, manager, coordinators, files,
+                teamsFile, incidentsFile, coordinatorsFile, reportFile).run();
     }
 }
