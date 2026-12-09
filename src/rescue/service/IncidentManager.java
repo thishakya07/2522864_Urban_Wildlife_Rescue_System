@@ -3,18 +3,35 @@ package rescue.service;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.util.*;
-import java.util.concurrent.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import rescue.exceptions.*;
+import rescue.exceptions.DuplicateIncidentException;
+import rescue.exceptions.FileOperationException;
+import rescue.exceptions.IncidentNotFoundException;
+import rescue.exceptions.InvalidStatusException;
+import rescue.exceptions.InvalidTeamException;
+import rescue.exceptions.TeamNotFoundException;
+import rescue.exceptions.WildlifeRescueException;
 import rescue.io.FileManager;
 import rescue.io.LoadResult;
-import rescue.validation.IncidentValidator;
-import rescue.validation.ReportRequest;
-import rescue.validation.TeamValidator;
+import rescue.enums.AnimalCategory;
+import rescue.enums.TeamStatus;
 import rescue.model.Animal;
 import rescue.enums.AnimalCondition;
 import rescue.model.Equipment;
@@ -23,6 +40,9 @@ import rescue.model.Reporter;
 import rescue.model.RescueIncident;
 import rescue.model.RescueTeam;
 import rescue.util.AppLogger;
+import rescue.validation.IncidentValidator;
+import rescue.validation.ReportRequest;
+import rescue.validation.TeamValidator;
 
 public class IncidentManager {
     private static final Logger LOG = AppLogger.get(IncidentManager.class);
@@ -43,13 +63,32 @@ public class IncidentManager {
 
     private static String key(String id) { return id == null ? "" : id.trim().toUpperCase(Locale.ROOT); }
 
-
     public void registerTeam(RescueTeam team) throws WildlifeRescueException {
         TeamValidator.validate(team);
         if (teams.putIfAbsent(key(team.getId()), team) != null) {
             throw new InvalidTeamException("Team ID " + team.getId() + " already exists.");
         }
         LOG.info("Registered team " + team.getId());
+    }
+
+    public synchronized String nextTeamId() throws InvalidTeamException {
+        int max = 0;
+        for (String id : teams.keySet()) {
+            try {
+                max = Math.max(max, Integer.parseInt(id.substring(1)));
+            } catch (NumberFormatException | StringIndexOutOfBoundsException ignored) { /* not a Txxx ID */ }
+        }
+        if (max >= 999) throw new InvalidTeamException("No more team IDs are available (T999 reached).");
+        return String.format("T%03d", max + 1);
+    }
+
+
+    public synchronized RescueTeam registerNewTeam(String name, List<String> members, Set<AnimalCategory> categories,
+                                                   Set<String> skills, Set<Equipment> equipment,
+                                                   TeamStatus status, int maxIncidents) throws WildlifeRescueException {
+        RescueTeam team = new RescueTeam(nextTeamId(), name, members, categories, skills, equipment, status, maxIncidents);
+        registerTeam(team);
+        return team;
     }
 
     public RescueTeam getTeam(String id) throws TeamNotFoundException {
@@ -249,7 +288,6 @@ public class IncidentManager {
         return done;
     }
 
-
     public Map<String, List<TeamMatch>> searchTeamsForPendingConcurrently(int threads) {
         Map<String, List<TeamMatch>> results = new TreeMap<>();
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, threads));
@@ -327,4 +365,3 @@ public class IncidentManager {
         return list;
     }
 }
-
