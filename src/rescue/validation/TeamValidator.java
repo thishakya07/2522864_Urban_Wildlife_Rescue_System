@@ -1,8 +1,11 @@
 package rescue.validation;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import rescue.exceptions.InvalidTeamException;
+import rescue.model.Equipment;
 import rescue.model.RescueTeam;
 
 public final class TeamValidator {
@@ -10,6 +13,7 @@ public final class TeamValidator {
     private static final Pattern LETTERS_AND_SPACES = Pattern.compile("^\\p{L}[\\p{L} ]*$");
     private static final Pattern SKILL = Pattern.compile("^\\p{L}[\\p{L} -]*$");
     public static final int MAX_WORKLOAD = 20;
+    private static final Pattern EQUIPMENT = Pattern.compile("^\\p{L}[\\p{L} -]*$");
 
     private TeamValidator() { }
 
@@ -49,6 +53,21 @@ public final class TeamValidator {
         return s.toLowerCase(Locale.ROOT).replaceAll("[ -]+", "-");
     }
 
+    public static String validateEquipmentList(String text) throws InvalidTeamException {
+        if (text == null || text.trim().isEmpty()) return "";
+        List<String> items = new ArrayList<>();
+        for (String part : text.split("[;,]")) {
+            String item = part.trim();
+            if (item.isEmpty()) continue;
+            if (item.length() > 30 || !EQUIPMENT.matcher(item).matches()) {
+                throw new InvalidTeamException("Equipment '" + item
+                        + "' must contain letters only (no numbers or symbols; '-' is allowed; maximum 30 characters).");
+            }
+            items.add(item.toLowerCase(Locale.ROOT).replaceAll("\\s+", " "));
+        }
+        return String.join(", ", items);
+    }
+
     public static void validate(RescueTeam t) throws InvalidTeamException {
         if (t == null) throw new InvalidTeamException("Team is missing.");
         validateId(t.getId());
@@ -58,6 +77,7 @@ public final class TeamValidator {
         if (t.getAnimalCategories().isEmpty()) throw new InvalidTeamException("Team " + t.getId() + ": at least one animal category is required.");
         if (t.getSkills().isEmpty()) throw new InvalidTeamException("Team " + t.getId() + ": at least one rescue skill is required.");
         for (String s : t.getSkills()) validateSkill(s);
+        for (Equipment e : t.getEquipment()) validateEquipmentList(e.getName());
         int max = t.getMaxSimultaneousIncidents();
         if (max < 1 || max > MAX_WORKLOAD) {
             throw new InvalidTeamException("Team " + t.getId() + ": maximum simultaneous incidents must be 1-" + MAX_WORKLOAD + " (got " + max + ").");
