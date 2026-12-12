@@ -8,13 +8,12 @@ public enum AnimalCategory {
 
     public static AnimalCategory fromString(String text) throws InvalidAnimalTypeException {
         if (text == null || text.trim().isEmpty()) {
-            throw new InvalidAnimalTypeException("Animal type is required (bird, reptile, mammal or other).");
+            throw new InvalidAnimalTypeException("Animal type is required. Select an animal type (bird, reptile, mammal or other).");
         }
         try {
             return valueOf(text.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new InvalidAnimalTypeException("Invalid animal type '" + text.trim()
-                    + "'. Valid types: bird, reptile, mammal, other.");
+            throw new InvalidAnimalTypeException("Invalid animal type. Please select a valid animal type: bird, reptile, mammal, other.");
         }
     }
 }
