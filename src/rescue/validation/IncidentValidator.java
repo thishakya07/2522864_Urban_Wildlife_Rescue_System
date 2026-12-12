@@ -8,11 +8,15 @@ import rescue.exceptions.MissingLocationException;
 import rescue.exceptions.WildlifeRescueException;
 import rescue.enums.AnimalCategory;
 import rescue.enums.AnimalCondition;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class IncidentValidator {
     private static final Pattern NAME = Pattern.compile("^\\p{L}[\\p{L} ]*$");
     private static final Pattern PHONE = Pattern.compile("^\\d{10}$");
     private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$");
+    private static final Pattern EQUIPMENT = Pattern.compile("^\\p{L}[\\p{L} -]*$");
+    private static final int MAX_EQUIPMENT_LENGTH = 30;
 
     private IncidentValidator() { }
 
@@ -23,6 +27,7 @@ public final class IncidentValidator {
         requireLocation(r.getLocation());
         parseCount(r.getCount());
         parseDanger(r.getImmediateDanger());
+        validateEquipmentList(r.getSpecialRequirements());   // new
         validateReporter(r.getReporterName(), r.getReporterPhone(), r.getReporterEmail());
     }
 
@@ -87,5 +92,24 @@ public final class IncidentValidator {
 
     public static String validateAnimalType(String text) throws InvalidAnimalTypeException {
         return AnimalCategory.fromString(text).name();
+    }
+
+    public static String validateEquipmentList(String text) throws InvalidReportException {
+        if (text == null || text.trim().isEmpty()) return "";
+        List<String> items = new ArrayList<>();
+        for (String part : text.split("[;,]")) {
+            String item = part.trim();
+            if (item.isEmpty()) continue;
+            if (item.length() > MAX_EQUIPMENT_LENGTH) {
+                throw new InvalidReportException("Special requirement '" + item + "' is too long (maximum "
+                        + MAX_EQUIPMENT_LENGTH + " characters).");
+            }
+            if (!EQUIPMENT.matcher(item).matches()) {
+                throw new InvalidReportException("Special requirement '" + item
+                        + "' must contain letters only (no numbers or symbols; '-' is allowed).");
+            }
+            items.add(item.toLowerCase(Locale.ROOT).replaceAll("\\s+", " "));
+        }
+        return String.join(", ", items);
     }
 }
