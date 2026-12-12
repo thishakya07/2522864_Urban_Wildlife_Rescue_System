@@ -13,13 +13,12 @@ public enum AnimalCondition {
 
     public static AnimalCondition fromString(String text) throws InvalidReportException {
         if (text == null || text.trim().isEmpty()) {
-            throw new InvalidReportException("Condition is required (injured, trapped, displaced, abandoned).");
+            throw new InvalidReportException("Animal condition is required (injured, trapped, displaced, abandoned).");
         }
         try {
             return valueOf(text.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new InvalidReportException("Invalid condition '" + text.trim()
-                    + "'. Valid: injured, trapped, displaced, abandoned.");
+            throw new InvalidReportException("Invalid condition. Please select a valid animal condition: injured, trapped, displaced, abandoned.");
         }
     }
 }
